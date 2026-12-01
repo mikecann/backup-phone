@@ -57,9 +57,11 @@ def _exif_datetime_from_pillow(path: Path) -> datetime | None:
     if not exif:
         return None
 
-    # DateTimeOriginal, DateTimeDigitized, DateTime (IFD0)
+    # DateTimeOriginal and DateTimeDigitized live in the Exif sub-IFD, which getexif()
+    # doesn't flatten in; DateTime (306, IFD0) is when the file was last changed.
+    exif_ifd = exif.get_ifd(0x8769)
     for tag in (36867, 36868, 306):
-        raw = exif.get(tag)
+        raw = exif_ifd.get(tag) or exif.get(tag)
         if raw:
             dt = _parse_exif_datetime(str(raw))
             if dt:
